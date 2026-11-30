@@ -5,7 +5,7 @@ const TASKS_CONFIG = {
   DEFAULT_TIMEZONE: 'Asia/Manila',
   SYNC_LOOKBACK_DAYS: 30,
   SYNC_LOOKAHEAD_DAYS: 365,
-  INCLUDE_DUE_TIME_IN_TITLE: true,
+  INCLUDE_DUE_TIME_IN_TITLE: false,
   EXCLUDE_UID_PREFIXES: ['_blackboard.data.calendar.CalendarEntry-'],
   CANCELED_PREFIX: '[Canceled] ',
   PROPERTY_PREFIX: 'bb_task_uid:',
@@ -230,7 +230,78 @@ function removeTasksTriggers() {
   }
 }
 
-function getOrCreateTaskList_() {
+function uninstallBlackboardTasks() {
+  if (typeof Tasks === 'undefined' || !Tasks.Tasks || !Tasks.Tasklists) {
+    throw new Error(
+      'Google Tasks API service is not enabled. In Apps Script, click Services (+) -> Tasks API -> Add.'
+    );
+  }
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    Logger.log('Skipped uninstall: another sync instance is currently holding the lock.');
+    return null;
+  }
+
+  try {
+    removeTasksTriggers();
+
+    const taskList = findExistingTaskList_();
+    const existingTasksById = taskList ? listAllTasksInList_(taskList.id) : {};
+    const props = PropertiesService.getScriptProperties();
+    const allProps = props.getProperties();
+    const propKeys = Object.keys(allProps);
+
+    const summary = {
+      deletedTasks: 0,
+      clearedKeys: 0,
+      removedEmptyList: false,
+    };
+
+    for (let i = 0; i < propKeys.length; i++) {
+      const key = propKeys[i];
+      if (key.indexOf(TASKS_CONFIG.PROPERTY_PREFIX) !== 0) continue;
+
+      const taskId = allProps[key];
+      if (taskList && existingTasksById[taskId]) {
+        try {
+          tasksWithRetry_(function () {
+            Tasks.Tasks.remove(taskList.id, taskId);
+          }, 'tasksRemove:' + taskId);
+          summary.deletedTasks++;
+          Utilities.sleep(TASKS_CONFIG.WRITE_DELAY_MS);
+        } catch (err) {
+          Logger.log('Could not remove task ' + taskId + ': ' + err.message);
+        }
+      }
+
+      props.deleteProperty(key);
+      summary.clearedKeys++;
+    }
+
+    const configuredId = (TASKS_CONFIG.TASK_LIST_ID || '').trim();
+    if (!configuredId && taskList) {
+      const remaining = listAllTasksInList_(taskList.id);
+      if (Object.keys(remaining).length === 0) {
+        try {
+          tasksWithRetry_(function () {
+            Tasks.Tasklists.remove(taskList.id);
+          }, 'tasklistsRemove:' + taskList.id);
+          summary.removedEmptyList = true;
+        } catch (err) {
+          Logger.log('Could not remove empty task list: ' + err.message);
+        }
+      }
+    }
+
+    Logger.log('Uninstall complete: ' + JSON.stringify(summary));
+    return summary;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function findExistingTaskList_() {
   const configuredId = (TASKS_CONFIG.TASK_LIST_ID || '').trim();
   if (configuredId) {
     return {
@@ -255,6 +326,13 @@ function getOrCreateTaskList_() {
     }
     pageToken = res.nextPageToken || null;
   } while (pageToken);
+
+  return null;
+}
+
+function getOrCreateTaskList_() {
+  const existing = findExistingTaskList_();
+  if (existing) return existing;
 
   const created = tasksWithRetry_(function () {
     return Tasks.Tasklists.insert({ title: TASKS_CONFIG.TASK_LIST_NAME });

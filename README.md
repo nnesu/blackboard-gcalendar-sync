@@ -24,8 +24,6 @@ You must do this on a **laptop or desktop browser**. The Blackboard phone app do
 3. Click **Get External Calendar Link** and copy the link shown.
 
 > **Check:** Look at what you copied. It should start with `https://` and end with `.ics`.
->
-> **Screenshot spot #1:** *Add a screenshot of Blackboard's **Calendar Settings -> `...` -> Share Calendar** panel with arrows pointing to the gear icon and the `...` button.*
 
 *(Keep this link private. Anyone with it can view your school deadlines.)*
 
@@ -69,8 +67,6 @@ Look at **Line 2** at the top of the box. Highlight only the text inside the sin
 4. Press **Ctrl + S** (or **Cmd + S**) to save.
 
 > **Check:** Make sure your link on Line 2 still has a single quote `'` before `https://` and a single quote plus comma `',` at the end.
->
-> **Screenshot spot #2:** *Add a screenshot of Line 1–4 in the editor showing a pasted link inside the single quotes and the Save icon.*
 
 ### 4. Set your time zone
 1. Click the **gear icon** (**Project Settings**) on the far-left menu.
@@ -84,8 +80,6 @@ Look at **Line 2** at the top of the box. Highlight only the text inside the sin
    * Click **Review permissions**, then pick your Google account.
    * You will see a warning that says **"Google hasn't verified this app"**. That is normal because you made this private script yourself.
    * Click **Advanced** (bottom-left), click **Go to Blackboard Deadlines Sync (unsafe)**, and click **Allow**.
-
-> **Screenshot spot #3:** *Add a screenshot of the **"Google hasn't verified this app"** screen highlighting **Advanced** and the **Go to ... (unsafe)** link.*
 
 > **Check:** Wait a few seconds for the **Execution log** box at the bottom to finish. You should see blue text ending with `Sync complete` and no red lines. Open [Google Calendar](https://calendar.google.com) on your laptop or phone to see your new **`Blackboard Deadlines`** calendar.
 
@@ -117,8 +111,6 @@ Look at **Line 2** at the top of the box. Highlight only the text inside the sin
 5. Pick **Tasks API** (or **Google Tasks API**) in the list, leave the **Identifier** box as **`Tasks`**, and click **Add**.
 
 > **Check:** Look at the left sidebar under **Services**. Make sure the word **`Tasks`** is listed there before you move on.
->
-> **Screenshot spot #4:** *Add a screenshot of the left sidebar showing `+` next to **Services**, the **Tasks API** popup with **Add**, and **`Tasks`** appearing under **Services**.*
 
 ### 2. Copy the code from GitHub
 1. Open [**Tasks.gs**](./Tasks.gs) in a new browser tab.
@@ -156,8 +148,6 @@ Look at **Line 2** at the top of the box. Highlight only the text inside the sin
    * You will see a warning that says **"Google hasn't verified this app"**. That is normal because you made this private script yourself.
    * Click **Advanced** (bottom-left), click **Go to Blackboard Deadlines Sync (unsafe)**, and click **Allow**.
 
-> **Screenshot spot #3:** *Add a screenshot of the **"Google hasn't verified this app"** screen highlighting **Advanced** and the **Go to ... (unsafe)** link.*
-
 > **Check:** Wait a few seconds for the **Execution log** box at the bottom to finish. You should see blue text ending with `Tasks sync complete` and no red lines. Open the **Google Tasks** app or your task app to see your deadlines.
 
 ### 6. Turn on hourly updates
@@ -166,7 +156,7 @@ Look at **Line 2** at the top of the box. Highlight only the text inside the sin
 
 > **Check:** Click the **alarm clock icon** (**Triggers**) on the far-left menu. You should see one row for **`syncBlackboardToGoogleTasks`** set to run **Every hour**.
 
-*(Google only lets scripts save the due date on a task, not the clock time, so the script puts the due time right in the task title like `Lab Report (11:59 PM)`. Once you check off a task, the script leaves it checked off.)*
+*(Google only lets scripts save the due date on a task, not the clock time, so your task shows the due date natively and keeps the exact due time inside the task notes. If you also want the clock time in the task title, change `INCLUDE_DUE_TIME_IN_TITLE` to `true` in **Optional tweaks** below. Once you check off a task, the script leaves it checked off.)*
 
 </details>
 
@@ -184,11 +174,12 @@ Look at **Line 2** at the top of the box. Highlight only the text inside the sin
 ---
 
 <details>
-<summary><strong>Optional tweaks & how to pause syncing (for later)</strong></summary>
+<summary><strong>Optional tweaks, pausing, or removing the sync (for later)</strong></summary>
 
-### Pause or stop hourly syncing
-1. Open your project on [script.google.com](https://script.google.com).
-2. In the top dropdown next to **Debug**, pick **`removeTriggers`** (for Google Calendar) or **`removeTasksTriggers`** (for Google Tasks) and click **Run**.
+### Pause or completely remove the sync
+* **Pause syncing only (keep existing items):** Open your project on [script.google.com](https://script.google.com), pick **`removeTriggers`** (Google Calendar) or **`removeTasksTriggers`** (Google Tasks) in the top dropdown, and click **Run**.
+* **Completely remove Google Tasks sync + delete synced Blackboard tasks:** Pick **`uninstallBlackboardTasks`** in the top dropdown and click **Run**. It stops hourly syncing, deletes only the Blackboard tasks the script added (leaving all your personal tasks untouched), and deletes the `Blackboard Deadlines` task list if it is empty.
+* **Completely remove Google Calendar sync:** Run **`removeTriggers`**, then open Google Calendar → hover over **Blackboard Deadlines** → **`⋮`** → **Settings and sharing** → **Remove calendar**.
 
 ### Settings you can edit at the top of `Code.gs`
 | Setting | Default | What it changes |
@@ -216,7 +207,7 @@ Look at **Line 2** at the top of the box. Highlight only the text inside the sin
 | `DEFAULT_TIMEZONE` | `'Asia/Manila'` | Time zone used for due dates and clock times (IANA name). |
 | `SYNC_LOOKBACK_DAYS` | `30` | How many days back to still copy deadlines from. |
 | `SYNC_LOOKAHEAD_DAYS` | `365` | How many days ahead to copy deadlines. |
-| `INCLUDE_DUE_TIME_IN_TITLE` | `true` | Adds `(11:59 PM)` to the end of task titles. Change to `false` to show the time only inside notes. |
+| `INCLUDE_DUE_TIME_IN_TITLE` | `false` | Set to `true` to add `(11:59 PM)` to the end of task titles. By default, the exact due time is kept inside the task notes only. |
 | `EXCLUDE_UID_PREFIXES` | `['_blackboard.data.calendar.CalendarEntry-']` | Skips class schedule blocks so only homework and exams appear. Change to `[]` to include classes too. |
 | `CANCELED_PREFIX` | `'[Canceled] '` | Words added in front of an upcoming task if a teacher removes it from Blackboard. |
 | `PROPERTY_PREFIX` | `'bb_task_uid:'` | Internal `PropertiesService` prefix used to track synced tasks. |
