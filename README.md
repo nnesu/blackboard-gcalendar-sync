@@ -174,12 +174,43 @@ Look at **Line 2** at the top of the box. Highlight only the text inside the sin
 ---
 
 <details>
-<summary><strong>Optional tweaks, pausing, or removing the sync (for later)</strong></summary>
+<summary><strong>How to pause or completely remove this (click to open)</strong></summary>
 
-### Pause or completely remove the sync
-* **Pause syncing only (keep existing items):** Open your project on [script.google.com](https://script.google.com), pick **`removeTriggers`** (Google Calendar) or **`removeTasksTriggers`** (Google Tasks) in the top dropdown, and click **Run**.
-* **Completely remove Google Tasks sync + delete synced Blackboard tasks:** Pick **`uninstallBlackboardTasks`** in the top dropdown and click **Run**. It stops hourly syncing, deletes only the Blackboard tasks the script added (leaving all your personal tasks untouched), and deletes the `Blackboard Deadlines` task list if it is empty.
-* **Completely remove Google Calendar sync:** Run **`removeTriggers`**, then open Google Calendar → hover over **Blackboard Deadlines** → **`⋮`** → **Settings and sharing** → **Remove calendar**.
+> **Important:** Do **not** delete your Google script project first. Turn off the hourly schedule first so Google stops running it in the background.
+
+### Just want to pause updates (and keep your current deadlines)?
+1. Open your project on [script.google.com](https://script.google.com).
+2. In the top dropdown next to **Debug**, pick **`removeTriggers`** (for Google Calendar) or **`removeTasksTriggers`** (for Google Tasks).
+3. Click **Run**.
+
+---
+
+### Completely remove the Google Calendar sync
+1. Open your **same** project on [script.google.com](https://script.google.com), pick **`removeTriggers`** in the top dropdown, and click **Run**.
+2. Open [Google Calendar](https://calendar.google.com). Under **My calendars** on the left, hover over **Blackboard Deadlines**, click **`⋮`**, click **Settings and sharing**, scroll to the bottom, and click **Delete** under **Remove calendar**.
+3. Delete the project on [script.google.com](https://script.google.com) (and optionally remove **`Blackboard Deadlines Sync`** at [myaccount.google.com/permissions](https://myaccount.google.com/permissions)).
+
+> **Check:** Open [script.google.com/home/triggers](https://script.google.com/home/triggers). You should not see any row for `syncBlackboardToGoogleCalendar`.
+
+---
+
+### Completely remove the Google Tasks sync
+1. Open your **exact same** project on [script.google.com](https://script.google.com). Do **not** make a new project, or it will not remember which tasks it added.
+2. In the top dropdown next to **Debug**, pick **`uninstallBlackboardTasks`** and click **Run**. This stops hourly updates, deletes only the Blackboard tasks the script added (leaving your personal tasks alone), and deletes the **Blackboard Deadlines** list if it is empty.
+3. Delete the project on [script.google.com](https://script.google.com) (and optionally remove **`Blackboard Deadlines Sync`** at [myaccount.google.com/permissions](https://myaccount.google.com/permissions)).
+
+**Still seeing leftover tasks, or already deleted your old project?**
+* If your tasks are in a separate **`Blackboard Deadlines`** list, open [tasks.google.com](https://tasks.google.com), pick **`Blackboard Deadlines`**, click **`⋮`**, and click **Delete list**.
+* To make sure nothing keeps running in the background, open [script.google.com/home/triggers](https://script.google.com/home/triggers), click **`⋮`** → **Delete trigger** on any leftover row, and remove **`Blackboard Deadlines Sync`** (or **`Untitled project`**) at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
+
+> **Check:** Open [script.google.com/home/triggers](https://script.google.com/home/triggers). You should not see any row for `syncBlackboardToGoogleTasks`.
+
+</details>
+
+---
+
+<details>
+<summary><strong>Optional tweaks (for later)</strong></summary>
 
 ### Settings you can edit at the top of `Code.gs`
 | Setting | Default | What it changes |
