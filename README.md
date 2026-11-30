@@ -1,125 +1,226 @@
-# Blackboard Deadlines to Google Calendar & Google Tasks Sync
+# Put Your Blackboard Deadlines on Your Phone
 
-Zero-infrastructure **Google Apps Script** scripts that automatically sync your Blackboard assignments and due dates from a private `.ics` calendar feed into **Google Calendar** (`Code.gs`) or **Google Tasks** (`Tasks.gs`) every **1 hour** — eliminating the 12–24 hour refresh delay of native Google Calendar `.ics` subscriptions.
+This free setup copies your Blackboard homework and exam due dates into Google Calendar or Google Tasks every hour. Google's built-in calendar link takes up to 24 hours to update, so this keeps your phone up to date much faster.
 
-## Which Script Should You Use?
-| File | Syncs To | Best For |
-| :--- | :--- | :--- |
-| [`Code.gs`](./Code.gs) | **Google Calendar Events** (`Blackboard Deadlines` calendar) | 30-minute timed calendar blocks ending at the exact due time, with Google Calendar notifications. |
-| [`Tasks.gs`](./Tasks.gs) | **Google Tasks** (`Blackboard Deadlines` task list) | Checking off assignments, Google Calendar's Tasks view, and third-party apps that sync with Google Tasks. |
-
-*(Both scripts use distinct names internally, so you can even paste both into the same Apps Script project if you want both.)*
-
-## Shared Features
-* **Runs in Google's cloud:** Powered by Google Apps Script (`script.google.com`) — no servers, API keys, or OAuth JSON files required.
-* **Hourly automatic updates:** Uses a native time-driven trigger (`1` hour by default) well within Google's free daily quotas.
-* **Deadlines only:** Skips Blackboard class schedule sessions (`_blackboard.data.calendar.CalendarEntry-`) so only assignments, quizzes, and discussion deadlines sync.
-* **Safe cancellations:** Prefixes removed upcoming items with `[Canceled] ` instead of deleting them (and restores the title if they reappear).
-* **Broken-feed protection:** Aborts without modifying anything if Blackboard returns a non-200 HTTP status or an invalid calendar payload.
+* **Is this safe?** Yes. The code runs inside your own Google account, and only you can see your deadlines or edit your calendar.
+* **Does my laptop need to stay on?** No. Once you finish this 5-minute setup, Google runs it in the background even when your laptop is off.
+* **Will Blackboard or Google ban me?** No. Checking once an hour uses well under 1% of Google's free daily limit and looks like normal calendar syncing to Blackboard.
 
 ---
 
-## Step 1: Get Your Blackboard `.ics` Calendar URL
-Open Blackboard in a **desktop web browser** (the export link is not shown in the mobile app):
+## Step 1: Copy Your Blackboard Calendar Link
 
-* **Blackboard Ultra:**
-  1. Click **Calendar** in the main left-hand **global** navigation sidebar (do *not* open a specific course).
-  2. Click the **Calendar Settings** gear icon in the top-right corner.
-  3. Click the **three dots (`...`)** in the settings panel → **Share Calendar**.
-  4. Copy the `.ics` URL shown.
-* **Blackboard Original:**
-  1. Go to **Tools** → **Calendar** (or click the Calendar icon in the global menu).
-  2. Scroll to the bottom of the left sidebar and click **Get External Calendar Link**.
+You must do this on a **laptop or desktop browser**. The Blackboard phone app does not show this link.
 
-> **Important:** Treat your `.ics` URL like a password — anyone with the link can view your calendar feed. **Never commit your real `.ics` URL to a public GitHub repository.**
+### If your Blackboard has a dark sidebar on the left (Blackboard Ultra)
+1. Click **Calendar** in the main left sidebar. Do **not** open a specific class first.
+2. Click the **gear icon** (**Calendar Settings**) in the top-right corner.
+3. Click the **three dots (`...`)** at the top of the settings panel, then click **Share Calendar**.
+4. Copy the link shown in the pop-up box.
+
+### If your Blackboard has tabs at the top and a white sidebar (Blackboard Original)
+1. Click **Tools**, then click **Calendar**.
+2. Scroll all the way down the left sidebar under your class list.
+3. Click **Get External Calendar Link** and copy the link shown.
+
+> **Check:** Look at what you copied. It should start with `https://` and end with `.ics`.
+>
+> **Screenshot spot #1:** *Add a screenshot of Blackboard's **Calendar Settings -> `...` -> Share Calendar** panel with arrows pointing to the gear icon and the `...` button.*
+
+*(Keep this link private. Anyone with it can view your school deadlines.)*
 
 ---
 
-## Option A: Google Calendar Setup (`Code.gs`)
+## Step 2: Pick Where You Want Your Deadlines
 
-1. Open [Google Apps Script](https://script.google.com) → **New project** → rename it to **`Blackboard Deadlines Sync`**.
-2. Paste the contents of [`Code.gs`](./Code.gs) into the editor.
-3. Replace the placeholder URL at the top of `Code.gs`:
-   ```javascript
-   BLACKBOARD_ICS_URL: '[INSERT YOUR BLACKBOARD ICS URL HERE]',
-   ```
-   *(Optional)* Update `DEFAULT_TIMEZONE` if you are not in `Asia/Manila`.
+Choose **one** option below and click its arrow to open the steps:
+
+* **Option 1: Google Calendar (`Code.gs`)** — Best if you want each deadline to show as a 30-minute block on your calendar and send Google Calendar phone alerts.
+* **Option 2: Google Tasks (`Tasks.gs`)** — Best if you want a to-do list you can check off, or if you use a phone app that syncs with Google Tasks.
+
+---
+
+<details>
+<summary><strong>Option 1: Put deadlines on Google Calendar (click to open)</strong></summary>
+
+### 1. Open a blank Google script
+1. Go to [script.google.com](https://script.google.com) and sign in with the Google account you use on your phone.
+2. Click **New project** in the top-left corner.
+3. Click **Untitled project** at the top and rename it to **`Blackboard Deadlines Sync`**.
+
+### 2. Copy the code from GitHub
+1. Open [**Code.gs**](./Code.gs) in a new browser tab.
+2. Click the **Copy raw file** button (the two overlapping squares icon near the top-right of the code box).
+3. Go back to your Google script tab, click inside the code box, press **Ctrl + A** (or **Cmd + A** on Mac), press **Backspace**, and press **Ctrl + V** (or **Cmd + V**) to paste.
+
+### 3. Paste your Blackboard link on Line 2
+Look at **Line 2** at the top of the box. Highlight only the text inside the single quotes and paste your Blackboard link there. **Do not delete the `'single quotes'` or the comma at the end.**
+
+**Before:**
+```javascript
+  BLACKBOARD_ICS_URL: '[INSERT YOUR BLACKBOARD ICS URL HERE]',
+```
+
+**After (example):**
+```javascript
+  BLACKBOARD_ICS_URL: 'https://your-school.blackboard.com/.../learn.ics',
+```
+
 4. Press **Ctrl + S** (or **Cmd + S**) to save.
-5. Click **Project Settings** (gear icon) and verify **Time zone** matches your local timezone (e.g., `Asia/Manila`).
-6. Return to **Editor (`< >`)**, select **`syncBlackboardToGoogleCalendar`** in the top dropdown, and click **Run**.
-   * On the permission prompt: **Review permissions** → choose your account → **Advanced** → **Go to Blackboard Deadlines Sync (unsafe)** → **Allow**.
-7. Select **`setupTrigger`** in the top dropdown and click **Run** once to enable automatic **hourly** syncing.
-8. In [Google Calendar](https://calendar.google.com), hover over **`Blackboard Deadlines`** → **`⋮`** → **Settings and sharing** → **Event notifications** to set your preferred alerts.
-   * *Note:* Point-in-time deadlines (e.g., `11:59 PM`) are stored as 30-minute blocks ending at the due time (`11:29 PM – 11:59 PM`).
+
+> **Check:** Make sure your link on Line 2 still has a single quote `'` before `https://` and a single quote plus comma `',` at the end.
+>
+> **Screenshot spot #2:** *Add a screenshot of Line 1–4 in the editor showing a pasted link inside the single quotes and the Save icon.*
+
+### 4. Set your time zone
+1. Click the **gear icon** (**Project Settings**) on the far-left menu.
+2. Under **Time zone**, pick your local time zone (for the Philippines, choose **`(GMT+08:00) Philippine Standard Time - Manila`**).
+3. Click **`< >`** (**Editor**) on the far-left menu to go back to your code.
+
+### 5. Run the first sync and click "Allow"
+1. In the top bar next to **Debug**, make sure **`syncBlackboardToGoogleCalendar`** is picked in the dropdown.
+2. Click **Run**.
+3. Google will ask for permission:
+   * Click **Review permissions**, then pick your Google account.
+   * You will see a warning that says **"Google hasn't verified this app"**. That is normal because you made this private script yourself.
+   * Click **Advanced** (bottom-left), click **Go to Blackboard Deadlines Sync (unsafe)**, and click **Allow**.
+
+> **Screenshot spot #3:** *Add a screenshot of the **"Google hasn't verified this app"** screen highlighting **Advanced** and the **Go to ... (unsafe)** link.*
+
+> **Check:** Wait a few seconds for the **Execution log** box at the bottom to finish. You should see blue text ending with `Sync complete` and no red lines. Open [Google Calendar](https://calendar.google.com) on your laptop or phone to see your new **`Blackboard Deadlines`** calendar.
+
+### 6. Turn on hourly updates
+1. In the same top dropdown next to **Debug**, switch from `syncBlackboardToGoogleCalendar` to **`setupTrigger`**.
+2. Click **Run**.
+
+> **Check:** Click the **alarm clock icon** (**Triggers**) on the far-left menu. You should see one row for **`syncBlackboardToGoogleCalendar`** set to run **Every hour**.
+
+### 7. Turn on phone alerts
+1. Open [Google Calendar](https://calendar.google.com) in your browser.
+2. On the left side under **My calendars**, hover over **Blackboard Deadlines**, click the **three dots (`⋮`)**, and click **Settings and sharing**.
+3. Scroll to **Event notifications** and add the reminders you want (like **1 day before** and **2 hours before**).
+
+*(Each deadline appears as a 30-minute block ending at the due time, like `11:29 PM – 11:59 PM`. Your reminders count back from the start of that block.)*
+
+</details>
 
 ---
 
-## Option B: Google Tasks Setup (`Tasks.gs`)
+<details>
+<summary><strong>Option 2: Put deadlines on Google Tasks (click to open)</strong></summary>
 
-1. Open [Google Apps Script](https://script.google.com) → **New project** → rename it to **`Blackboard Deadlines Sync`**.
-2. **Enable the Google Tasks service (1 click):**
-   * In the left sidebar under **Services**, click **`+`**.
-   * Select **Tasks API** → click **Add**.
-3. Paste the contents of [`Tasks.gs`](./Tasks.gs) into the editor.
-4. Replace the placeholder URL at the top of `Tasks.gs`:
-   ```javascript
-   BLACKBOARD_ICS_URL: '[INSERT YOUR BLACKBOARD ICS URL HERE]',
-   ```
-   * *(Optional)* If your task app only syncs your primary **`My Tasks`** list instead of secondary lists, set:
-     ```javascript
-     TASK_LIST_ID: '@default',
-     ```
-   * *(Optional)* Update `DEFAULT_TIMEZONE` if you are not in `Asia/Manila`.
-5. Press **Ctrl + S** (or **Cmd + S**) to save.
-6. Click **Project Settings** (gear icon) and verify **Time zone** matches your local timezone (e.g., `Asia/Manila`).
-7. Return to **Editor (`< >`)**, select **`syncBlackboardToGoogleTasks`** in the top dropdown, and click **Run**.
-   * Complete the permission prompt (**Advanced** → **Go to Blackboard Deadlines Sync (unsafe)** → **Allow**).
-8. Select **`setupTasksTrigger`** in the top dropdown and click **Run** once to enable automatic **hourly** syncing.
+### 1. Open a blank Google script and turn on Tasks
+1. Go to [script.google.com](https://script.google.com) and sign in with the Google account you use on your phone.
+2. Click **New project** in the top-left corner.
+3. Click **Untitled project** at the top and rename it to **`Blackboard Deadlines Sync`**.
+4. In the left sidebar next to **Services**, click **`+`**.
+5. Pick **Tasks API** (or **Google Tasks API**) in the list, leave the **Identifier** box as **`Tasks`**, and click **Add**.
 
-### Google Tasks API Notes
-* **Due time display:** Google's public Tasks API discards time-of-day on the `due` field and stores date-only (`YYYY-MM-DD`). To preserve exact deadlines, `Tasks.gs` appends the due time to the task title (e.g., `Lab Report (11:59 PM)`) and puts the full timestamp in the task notes (`Due: Dec 31, 2026 at 11:59 PM (Asia/Manila)`). Set `INCLUDE_DUE_TIME_IN_TITLE: false` if you only want the time in notes.
-* **Completed tasks stay checked off:** Once you mark a task completed in Google Tasks or your task app, subsequent hourly syncs skip it so completed assignments are never unchecked or recreated.
+> **Check:** Look at the left sidebar under **Services**. Make sure the word **`Tasks`** is listed there before you move on.
+>
+> **Screenshot spot #4:** *Add a screenshot of the left sidebar showing `+` next to **Services**, the **Tasks API** popup with **Add**, and **`Tasks`** appearing under **Services**.*
+
+### 2. Copy the code from GitHub
+1. Open [**Tasks.gs**](./Tasks.gs) in a new browser tab.
+2. Click the **Copy raw file** button (the two overlapping squares icon near the top-right of the code box).
+3. Go back to your Google script tab, click inside the code box, press **Ctrl + A** (or **Cmd + A** on Mac), press **Backspace**, and press **Ctrl + V** (or **Cmd + V**) to paste.
+
+### 3. Paste your Blackboard link on Line 2
+Look at **Line 2** at the top of the box. Highlight only the text inside the single quotes and paste your Blackboard link there. **Do not delete the `'single quotes'` or the comma at the end.**
+
+**Before:**
+```javascript
+  BLACKBOARD_ICS_URL: '[INSERT YOUR BLACKBOARD ICS URL HERE]',
+```
+
+**After (example):**
+```javascript
+  BLACKBOARD_ICS_URL: 'https://your-school.blackboard.com/.../learn.ics',
+```
+
+* **Using a task app that only shows your main "My Tasks" list?** On **Line 3**, change `TASK_LIST_ID: '',` to `TASK_LIST_ID: '@default',`. Otherwise, leave Line 3 blank and the script will make a new **`Blackboard Deadlines`** list.
+* Press **Ctrl + S** (or **Cmd + S**) to save.
+
+> **Check:** Make sure Line 2 still starts with `'https://` and ends with `',`, and make sure **`Tasks`** still appears under **Services** on the left.
+
+### 4. Set your time zone
+1. Click the **gear icon** (**Project Settings**) on the far-left menu.
+2. Under **Time zone**, pick your local time zone (for the Philippines, choose **`(GMT+08:00) Philippine Standard Time - Manila`**).
+3. Click **`< >`** (**Editor**) on the far-left menu to go back to your code.
+
+### 5. Run the first sync and click "Allow"
+1. In the top bar next to **Debug**, make sure **`syncBlackboardToGoogleTasks`** is picked in the dropdown.
+2. Click **Run**.
+3. Google will ask for permission:
+   * Click **Review permissions**, then pick your Google account.
+   * You will see a warning that says **"Google hasn't verified this app"**. That is normal because you made this private script yourself.
+   * Click **Advanced** (bottom-left), click **Go to Blackboard Deadlines Sync (unsafe)**, and click **Allow**.
+
+> **Screenshot spot #3:** *Add a screenshot of the **"Google hasn't verified this app"** screen highlighting **Advanced** and the **Go to ... (unsafe)** link.*
+
+> **Check:** Wait a few seconds for the **Execution log** box at the bottom to finish. You should see blue text ending with `Tasks sync complete` and no red lines. Open the **Google Tasks** app or your task app to see your deadlines.
+
+### 6. Turn on hourly updates
+1. In the same top dropdown next to **Debug**, switch from `syncBlackboardToGoogleTasks` to **`setupTasksTrigger`**.
+2. Click **Run**.
+
+> **Check:** Click the **alarm clock icon** (**Triggers**) on the far-left menu. You should see one row for **`syncBlackboardToGoogleTasks`** set to run **Every hour**.
+
+*(Google only lets scripts save the due date on a task, not the clock time, so the script puts the due time right in the task title like `Lab Report (11:59 PM)`. Once you check off a task, the script leaves it checked off.)*
+
+</details>
 
 ---
 
-## Configuration Reference
+## If You See a Red Error
 
-### `CONFIG` in `Code.gs`
-| Option | Default | Description |
+* **`Error: Google Tasks API service is not enabled...`**
+  You skipped turning on Tasks in the sidebar. Under **Editor (`< >`)**, click **`+`** next to **Services** on the left, pick **Tasks API** (or **Google Tasks API**), click **Add**, make sure **`Tasks`** shows under **Services**, press **Ctrl + S**, and click **Run** again.
+* **`Error: Invalid BLACKBOARD_ICS_URL...`**
+  Your link on **Line 2** is still the placeholder, is missing `https://`, or lost its `'single quotes'`. Check that Line 2 looks like `BLACKBOARD_ICS_URL: 'https://...',` and press **Ctrl + S** before running again.
+* **I do not see "Share Calendar" or "Get External Calendar Link" in Blackboard**
+  First, make sure you are on a **laptop or desktop browser** (not the phone app) and clicked **Calendar** from the **main left sidebar** (not inside a single course). If you still only see **Add Calendar**, your school IT team turned off calendar sharing for student accounts.
+
+---
+
+<details>
+<summary><strong>Optional tweaks & how to pause syncing (for later)</strong></summary>
+
+### Pause or stop hourly syncing
+1. Open your project on [script.google.com](https://script.google.com).
+2. In the top dropdown next to **Debug**, pick **`removeTriggers`** (for Google Calendar) or **`removeTasksTriggers`** (for Google Tasks) and click **Run**.
+
+### Settings you can edit at the top of `Code.gs`
+| Setting | Default | What it changes |
 | :--- | :--- | :--- |
-| `BLACKBOARD_ICS_URL` | `'[INSERT YOUR BLACKBOARD ICS URL HERE]'` | Your private Blackboard `.ics` feed URL. |
-| `GOOGLE_CALENDAR_ID` | `''` | Optional Calendar ID (`...@group.calendar.google.com`). Blank auto-creates `CALENDAR_NAME`. |
-| `CALENDAR_NAME` | `'Blackboard Deadlines'` | Secondary Google Calendar name to find or create. |
-| `DEFAULT_TIMEZONE` | `'Asia/Manila'` | Fallback IANA timezone for floating timestamps and new calendars. |
-| `SYNC_LOOKBACK_DAYS` | `30` | Syncs deadlines ending within the last `N` days. |
-| `QUERY_LOOKBACK_BUFFER_DAYS` | `14` | Extra lookback buffer when querying Google Calendar for moved due dates. |
-| `SYNC_LOOKAHEAD_DAYS` | `365` | Maximum days ahead to sync. |
-| `ZERO_DURATION_BLOCK_MINUTES` | `30` | Duration (minutes) for point-in-time deadlines, ending at the due time. |
-| `EXCLUDE_UID_PREFIXES` | `['_blackboard.data.calendar.CalendarEntry-']` | UID prefixes to skip (class sessions). Set to `[]` to sync everything. |
-| `CANCELED_PREFIX` | `'[Canceled] '` | Prefix added if an upcoming synced item disappears from the feed. |
-| `TAG_KEY` | `'bb_uid'` | Hidden event tag key used for idempotent matching. |
-| `TRIGGER_INTERVAL_HOURS` | `1` | Trigger interval in hours (`1`, `2`, `4`, `6`, `8`, or `12`). |
-| `WRITE_DELAY_MS` | `200` | Delay (ms) between Calendar write calls. |
+| `BLACKBOARD_ICS_URL` | `'[INSERT YOUR BLACKBOARD ICS URL HERE]'` | Your private Blackboard calendar link. |
+| `GOOGLE_CALENDAR_ID` | `''` | Paste a specific Google Calendar ID (`...@group.calendar.google.com`) if you renamed the calendar and want to keep using it. |
+| `CALENDAR_NAME` | `'Blackboard Deadlines'` | Name of the calendar created for your deadlines. |
+| `DEFAULT_TIMEZONE` | `'Asia/Manila'` | Time zone used if Blackboard leaves one off (IANA name). |
+| `SYNC_LOOKBACK_DAYS` | `30` | How many days back to still copy deadlines from. |
+| `QUERY_LOOKBACK_BUFFER_DAYS` | `14` | Extra days checked when looking for moved deadlines. |
+| `SYNC_LOOKAHEAD_DAYS` | `365` | How many days ahead to copy deadlines. |
+| `ZERO_DURATION_BLOCK_MINUTES` | `30` | Length in minutes for each deadline block on your calendar. |
+| `EXCLUDE_UID_PREFIXES` | `['_blackboard.data.calendar.CalendarEntry-']` | Skips class schedule blocks so only homework and exams appear. Change to `[]` to include classes too. |
+| `CANCELED_PREFIX` | `'[Canceled] '` | Words added in front of an upcoming deadline if a teacher removes it from Blackboard. |
+| `TAG_KEY` | `'bb_uid'` | Hidden tag name used to match updates without making duplicates. |
+| `TRIGGER_INTERVAL_HOURS` | `1` | How often to sync in hours (`1`, `2`, `4`, `6`, `8`, or `12`). Run `setupTrigger` again after changing. |
+| `WRITE_DELAY_MS` | `200` | Short pause (in milliseconds) between calendar edits. |
 
-### `TASKS_CONFIG` in `Tasks.gs`
-| Option | Default | Description |
+### Settings you can edit at the top of `Tasks.gs`
+| Setting | Default | What it changes |
 | :--- | :--- | :--- |
-| `BLACKBOARD_ICS_URL` | `'[INSERT YOUR BLACKBOARD ICS URL HERE]'` | Your private Blackboard `.ics` feed URL. |
-| `TASK_LIST_ID` | `''` | Optional Task List ID (use `'@default'` for primary `My Tasks`, or leave blank to auto-create `TASK_LIST_NAME`). |
-| `TASK_LIST_NAME` | `'Blackboard Deadlines'` | Google Tasks list name to find or create when `TASK_LIST_ID` is blank. |
-| `DEFAULT_TIMEZONE` | `'Asia/Manila'` | IANA timezone used for due dates and due times. |
-| `SYNC_LOOKBACK_DAYS` | `30` | Syncs deadlines within the last `N` days. |
-| `SYNC_LOOKAHEAD_DAYS` | `365` | Maximum days ahead to sync. |
-| `INCLUDE_DUE_TIME_IN_TITLE` | `true` | Appends ` (h:mm a)` to timed task titles so exact due times stay visible. |
-| `EXCLUDE_UID_PREFIXES` | `['_blackboard.data.calendar.CalendarEntry-']` | UID prefixes to skip (class sessions). Set to `[]` to sync everything. |
-| `CANCELED_PREFIX` | `'[Canceled] '` | Prefix added if an upcoming uncompleted task disappears from the feed. |
-| `PROPERTY_PREFIX` | `'bb_task_uid:'` | `PropertiesService` key prefix storing `UID -> taskId` mappings. |
-| `TRIGGER_INTERVAL_HOURS` | `1` | Trigger interval in hours (`1`, `2`, `4`, `6`, `8`, or `12`). |
-| `WRITE_DELAY_MS` | `200` | Delay (ms) between Tasks API write calls. |
+| `BLACKBOARD_ICS_URL` | `'[INSERT YOUR BLACKBOARD ICS URL HERE]'` | Your private Blackboard calendar link. |
+| `TASK_LIST_ID` | `''` | Put `'@default'` to add tasks into your main **My Tasks** list, or leave blank to use `TASK_LIST_NAME`. |
+| `TASK_LIST_NAME` | `'Blackboard Deadlines'` | Name of the task list created when `TASK_LIST_ID` is blank. |
+| `DEFAULT_TIMEZONE` | `'Asia/Manila'` | Time zone used for due dates and clock times (IANA name). |
+| `SYNC_LOOKBACK_DAYS` | `30` | How many days back to still copy deadlines from. |
+| `SYNC_LOOKAHEAD_DAYS` | `365` | How many days ahead to copy deadlines. |
+| `INCLUDE_DUE_TIME_IN_TITLE` | `true` | Adds `(11:59 PM)` to the end of task titles. Change to `false` to show the time only inside notes. |
+| `EXCLUDE_UID_PREFIXES` | `['_blackboard.data.calendar.CalendarEntry-']` | Skips class schedule blocks so only homework and exams appear. Change to `[]` to include classes too. |
+| `CANCELED_PREFIX` | `'[Canceled] '` | Words added in front of an upcoming task if a teacher removes it from Blackboard. |
+| `PROPERTY_PREFIX` | `'bb_task_uid:'` | Internal `PropertiesService` prefix used to track synced tasks. |
+| `TRIGGER_INTERVAL_HOURS` | `1` | How often to sync in hours (`1`, `2`, `4`, `6`, `8`, or `12`). Run `setupTasksTrigger` again after changing. |
+| `WRITE_DELAY_MS` | `200` | Short pause (in milliseconds) between task edits. |
 
----
-
-## Troubleshooting & Management
-* **Check sync logs:** Open **Executions** in the left sidebar of Google Apps Script to inspect run status and counts.
-* **Pause or stop syncing:** Run **`removeTriggers`** (`Code.gs`) or **`removeTasksTriggers`** (`Tasks.gs`) from the editor toolbar, or delete triggers under **Triggers**.
-* **Missing `Tasks` error:** Make sure you added **Tasks API** under **Services (`+`)** in the Apps Script sidebar before running `Tasks.gs`.
+</details>
