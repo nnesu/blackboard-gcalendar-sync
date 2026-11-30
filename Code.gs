@@ -394,19 +394,19 @@ function buildDesiredTask_(item) {
   if (item.isAllDay) {
     const scriptTz = tasksGetScriptTimeZone_(tz);
     dueYmd = Utilities.formatDate(start, scriptTz, 'yyyy-MM-dd');
-    dueLabel = 'Due: ' + Utilities.formatDate(start, scriptTz, 'MMM d, yyyy') + ' (All day)';
+    dueLabel = 'Due: All day, ' + Utilities.formatDate(start, scriptTz, 'MM/dd/yy');
     dueCheckMs =
       item.end && item.end.getTime() > item.start.getTime()
         ? item.end.getTime()
         : tasksAddDays_(start, 1).getTime();
   } else {
     dueYmd = Utilities.formatDate(end, tz, 'yyyy-MM-dd');
-    const timeStr = Utilities.formatDate(end, tz, 'h:mm a');
-    const dateStr = Utilities.formatDate(end, tz, 'MMM d, yyyy');
+    const timeStr = Utilities.formatDate(end, tz, 'hh:mm a');
+    const dateStr = Utilities.formatDate(end, tz, 'MM/dd/yy');
     if (TASKS_CONFIG.INCLUDE_DUE_TIME_IN_TITLE) {
       title = baseTitle + ' (' + timeStr + ')';
     }
-    dueLabel = 'Due: ' + dateStr + ' at ' + timeStr + ' (' + tz + ')';
+    dueLabel = 'Due: ' + timeStr + ', ' + dateStr;
     dueCheckMs = end.getTime();
   }
 
