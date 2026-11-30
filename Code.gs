@@ -6,6 +6,8 @@ const TASKS_CONFIG = {
   SYNC_LOOKBACK_DAYS: 30,
   SYNC_LOOKAHEAD_DAYS: 365,
   INCLUDE_DUE_TIME_IN_TITLE: false,
+  USE_BRAILLE_TIME_PREFIX: true,
+  SORT_BY_POSITION: true,
   EXCLUDE_UID_PREFIXES: ['_blackboard.data.calendar.CalendarEntry-'],
   CANCELED_PREFIX: '[Canceled] ',
   PROPERTY_PREFIX: 'bb_task_uid:',
@@ -46,6 +48,7 @@ function syncBlackboardToGoogleTasks() {
       updated: 0,
       canceled: 0,
       unchanged: 0,
+      reordered: 0,
     };
 
     if (parsedEvents.length === 0) {
@@ -183,6 +186,16 @@ function syncBlackboardToGoogleTasks() {
         stats.canceled++;
         Utilities.sleep(TASKS_CONFIG.WRITE_DELAY_MS);
       }
+    }
+
+    if (TASKS_CONFIG.SORT_BY_POSITION) {
+      stats.reordered = sortTasksByPosition_(
+        taskListId,
+        activeByUid,
+        uidToTaskId,
+        existingTasksById,
+        stats.created > 0
+      );
     }
 
     Logger.log(
@@ -395,6 +408,9 @@ function buildDesiredTask_(item) {
     const scriptTz = tasksGetScriptTimeZone_(tz);
     dueYmd = Utilities.formatDate(start, scriptTz, 'yyyy-MM-dd');
     dueLabel = 'Due: All day, ' + Utilities.formatDate(start, scriptTz, 'MM/dd/yy');
+    if (TASKS_CONFIG.USE_BRAILLE_TIME_PREFIX) {
+      title = String.fromCodePoint(0x2801) + ' ' + title;
+    }
     dueCheckMs =
       item.end && item.end.getTime() > item.start.getTime()
         ? item.end.getTime()
@@ -405,6 +421,9 @@ function buildDesiredTask_(item) {
     const dateStr = Utilities.formatDate(end, tz, 'MM/dd/yy');
     if (TASKS_CONFIG.INCLUDE_DUE_TIME_IN_TITLE) {
       title = baseTitle + ' (' + timeStr + ')';
+    }
+    if (TASKS_CONFIG.USE_BRAILLE_TIME_PREFIX) {
+      title = timeToBraillePrefix_(end, tz) + ' ' + title;
     }
     dueLabel = 'Due: ' + timeStr + ', ' + dateStr;
     dueCheckMs = end.getTime();
@@ -427,6 +446,116 @@ function buildDesiredTask_(item) {
     startMs: start.getTime(),
     dueCheckMs: dueCheckMs,
   };
+}
+
+function timeToBraillePrefix_(date, tz) {
+  const hm = Utilities.formatDate(date, tz, 'HH:mm');
+  const parts = hm.split(':');
+  const hour = Number(parts[0]);
+  const minute = Number(parts[1]);
+  const totalMinutes = Math.max(0, Math.min(1439, hour * 60 + minute));
+  const slot = Math.floor((totalMinutes * 255) / 1440);
+  return String.fromCodePoint(0x2801 + slot);
+}
+
+function sortTasksByPosition_(
+  taskListId,
+  activeByUid,
+  uidToTaskId,
+  existingTasksById,
+  hadCreates
+) {
+  const tasksMap = hadCreates ? listAllTasksInList_(taskListId) : existingTasksById;
+  const activeItems = [];
+  const uids = Object.keys(activeByUid);
+
+  for (let i = 0; i < uids.length; i++) {
+    const uid = uids[i];
+    const taskId = uidToTaskId[uid];
+    const existing = taskId ? tasksMap[taskId] : null;
+    if (!existing || existing.status === 'completed') continue;
+    activeItems.push({
+      uid: uid,
+      id: taskId,
+      dueCheckMs: activeByUid[uid].dueCheckMs,
+      title: activeByUid[uid].title,
+    });
+  }
+
+  if (activeItems.length <= 1) return 0;
+
+  activeItems.sort(function (a, b) {
+    if (a.dueCheckMs !== b.dueCheckMs) return a.dueCheckMs - b.dueCheckMs;
+    if (a.title < b.title) return -1;
+    if (a.title > b.title) return 1;
+    if (a.uid < b.uid) return -1;
+    if (a.uid > b.uid) return 1;
+    return 0;
+  });
+
+  const desiredIds = [];
+  const desiredIndexById = {};
+  for (let i = 0; i < activeItems.length; i++) {
+    desiredIds.push(activeItems[i].id);
+    desiredIndexById[activeItems[i].id] = i;
+  }
+
+  const currentIds = desiredIds.slice().sort(function (idA, idB) {
+    const posA = tasksMap[idA].position || '';
+    const posB = tasksMap[idB].position || '';
+    if (posA < posB) return -1;
+    if (posA > posB) return 1;
+    return 0;
+  });
+
+  const seq = [];
+  for (let i = 0; i < currentIds.length; i++) {
+    seq.push(desiredIndexById[currentIds[i]]);
+  }
+
+  const n = seq.length;
+  const dp = new Array(n);
+  const prev = new Array(n);
+  let bestLen = 0;
+  let bestEnd = 0;
+
+  for (let i = 0; i < n; i++) {
+    dp[i] = 1;
+    prev[i] = -1;
+    for (let j = 0; j < i; j++) {
+      if (seq[j] < seq[i] && dp[j] + 1 > dp[i]) {
+        dp[i] = dp[j] + 1;
+        prev[i] = j;
+      }
+    }
+    if (dp[i] > bestLen) {
+      bestLen = dp[i];
+      bestEnd = i;
+    }
+  }
+
+  const inLis = {};
+  for (let k = bestEnd; k !== -1; k = prev[k]) {
+    inLis[seq[k]] = true;
+  }
+
+  let moved = 0;
+  for (let i = 0; i < desiredIds.length; i++) {
+    if (inLis[i]) continue;
+    const taskId = desiredIds[i];
+    tasksWithRetry_(function () {
+      if (i === 0) {
+        return Tasks.Tasks.move(taskListId, taskId);
+      }
+      return Tasks.Tasks.move(taskListId, taskId, {
+        previous: desiredIds[i - 1],
+      });
+    }, 'tasksMove:' + taskId);
+    moved++;
+    Utilities.sleep(TASKS_CONFIG.WRITE_DELAY_MS);
+  }
+
+  return moved;
 }
 
 function tasksFetchIcsFeed_(url) {

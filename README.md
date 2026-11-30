@@ -95,7 +95,12 @@ You must do this on a **laptop or desktop browser**. The Blackboard phone app do
 
 > **Check:** Click the **alarm clock icon** (**Triggers**) on the far-left menu. You should see one row for **`syncBlackboardToGoogleTasks`** set to run **Every hour**.
 
-*(Google only lets scripts save the due date on a task, not the clock time, so your task shows the due date natively and keeps the exact due time inside the task notes. Once you check off a task, the script leaves it checked off.)*
+### Why is there a little dot symbol (`⠁`–`⣿`) before each task?
+It is **not a glitch**. Google only lets scripts save the due **date** on a task, not the clock time (`11:59 PM`).
+* That 1-character Braille dot symbol (`⠁` for early morning up to `⣿` for late night) acts like a tiny invisible clock so apps that sort alphabetically still keep earlier tasks above later ones on the same day.
+* Your tasks are also sorted in exact time order automatically, and the exact clock time sits inside each task's notes (like `Due: 11:59 PM, 12/31/26`).
+* Once you check off a task, the script leaves it checked off.
+* **Prefer plain task names without the dot symbol?** Change **Line 9** (`USE_BRAILLE_TIME_PREFIX: true,`) to `false` in `Code.gs`, press **Ctrl + S**, and click **Run** once to remove the dots from your tasks.
 
 ---
 
@@ -147,6 +152,8 @@ You must do this on a **laptop or desktop browser**. The Blackboard phone app do
 | `SYNC_LOOKBACK_DAYS` | `30` | How many days back to still copy deadlines from. |
 | `SYNC_LOOKAHEAD_DAYS` | `365` | How many days ahead to copy deadlines. |
 | `INCLUDE_DUE_TIME_IN_TITLE` | `false` | Set to `true` to add `(11:59 PM)` to the end of task titles. By default, the exact due time is kept inside the task notes only. |
+| `USE_BRAILLE_TIME_PREFIX` | `true` | Adds a 1-character dot marker (`⠁`–`⣿`) at the start of each task name so apps sorting alphabetically keep same-day deadlines in exact time order. Set to `false` for plain titles. |
+| `SORT_BY_POSITION` | `true` | Automatically orders tasks in your list from earliest due time to latest. Set to `false` to leave Google Tasks order untouched. |
 | `EXCLUDE_UID_PREFIXES` | `['_blackboard.data.calendar.CalendarEntry-']` | Skips class schedule blocks so only homework and exams appear. Change to `[]` to include classes too. |
 | `CANCELED_PREFIX` | `'[Canceled] '` | Words added in front of an upcoming task if a teacher removes it from Blackboard. |
 | `PROPERTY_PREFIX` | `'bb_task_uid:'` | Internal `PropertiesService` prefix used to track synced tasks. |
