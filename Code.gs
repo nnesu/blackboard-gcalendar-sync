@@ -409,7 +409,7 @@ function buildDesiredTask_(item) {
     dueYmd = Utilities.formatDate(start, scriptTz, 'yyyy-MM-dd');
     dueLabel = 'Due: All day, ' + Utilities.formatDate(start, scriptTz, 'MM/dd/yy');
     if (TASKS_CONFIG.USE_BRAILLE_TIME_PREFIX) {
-      title = String.fromCodePoint(0x2801) + ' ' + title;
+      title = String.fromCodePoint(0x28FF) + ' ' + title;
     }
     dueCheckMs =
       item.end && item.end.getTime() > item.start.getTime()
